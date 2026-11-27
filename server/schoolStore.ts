@@ -1469,11 +1469,25 @@ export class LocalSchoolStore {
         if (!canAccessClassServer(actor, existing.classId) || !canAccessClassServer(actor, updated.classId)) {
           return { ok: false, status: 403, error: 'Không có quyền sửa bản ghi của lớp này.' };
         }
-        this.state.dailyLogs = this.state.dailyLogs.map((l) =>
-          l.id === updated.id
-            ? { ...updated, classId: existing.classId, studentId: existing.studentId, teacherId: existing.teacherId }
-            : l,
-        );
+        // Only the author, the homeroom teacher or BGH may edit; only GVCN/BGH may change resolution/urgency (same rule as RESOLVE_LOG).
+        const canManage = canContactParentsServer(actor, existing.classId);
+        if (!canManage && existing.teacherId !== actor.id) {
+          return { ok: false, status: 403, error: 'Chỉ người ghi, GVCN lớp hoặc BGH mới sửa được bản ghi này.' };
+        }
+        const merged: DailyLog = {
+          ...updated,
+          classId: existing.classId,
+          studentId: existing.studentId,
+          teacherId: existing.teacherId,
+          teacherName: existing.teacherName,
+          createdAt: existing.createdAt,
+        };
+        if (!canManage) {
+          merged.resolutionStatus = existing.resolutionStatus;
+          merged.resolvedNote = existing.resolvedNote;
+          merged.urgentAction = existing.urgentAction;
+        }
+        this.state.dailyLogs = this.state.dailyLogs.map((l) => (l.id === updated.id ? merged : l));
         break;
       }
 
