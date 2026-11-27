@@ -1,0 +1,6 @@
+{
+  "name": "Sổ Chủ Nhiệm Số",
+  "description": "Nền tảng quản lý học sinh, phân loại nhật ký bằng AI, sổ điểm tùy chỉnh, báo cáo PDF, đồng bộ Excel và bảng phân tích dành cho giáo viên và Ban Giám Hiệu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

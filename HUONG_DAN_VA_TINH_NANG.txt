@@ -1,0 +1,347 @@
+================================================================================
+              SỔ CHỦ NHIỆM SỐ — MÔ TẢ TÍNH NĂNG & HƯỚNG DẪN SỬ DỤNG
+        (Phát triển & phát hành miễn phí vì cộng đồng giáo dục bởi toihocai.com)
+================================================================================
+
+MỤC LỤC
+  1. Giới thiệu & 2 Mô hình vận hành
+  2. Danh sách đầy đủ các tính năng
+  3. Hướng dẫn cài đặt & khởi chạy cục bộ (máy cá nhân / mạng LAN nhà trường)
+  4. Tài khoản mẫu & Đăng ký giáo viên mới
+  5. Hướng dẫn sử dụng nhanh theo từng nghiệp vụ
+  6. Sao lưu, Bàn giao 1 lớp & Bảo mật dữ liệu
+  7. Xử lý sự cố thường gặp
+  8. Giấy phép
+
+--------------------------------------------------------------------------------
+1. GIỚI THIỆU & 2 MÔ HÌNH VẬN HÀNH
+--------------------------------------------------------------------------------
+Sổ Chủ Nhiệm Số được thiết kế ưu tiên chạy CỤC BỘ (Offline-First / Local LAN),
+không phụ thuộc đám mây bên ngoài, hỗ trợ đồng thời 2 mô hình tách biệt hoàn toàn:
+
+  [A] MÔ HÌNH 1 — GIÁO VIÊN CÁ NHÂN (Sổ riêng trên thiết bị)
+      - Dành cho 1 giáo viên tự quản lý nhiều khối, nhiều lớp, nhiều học sinh.
+      - Dữ liệu lưu trong cơ sở dữ liệu trình duyệt (IndexedDB) của máy tính hoặc
+        điện thoại đó, được mã hóa AES-256-GCM bằng chính mật khẩu khóa sổ. Người
+        khác dùng chung máy cũng không đọc được nếu không biết mật khẩu.
+      - Lưu ý: Quên mật khẩu khóa sổ thì không mở lại được dữ liệu. Hãy xuất bản
+        sao lưu định kỳ.
+      - Có mật khẩu khóa sổ cá nhân (tối thiểu 4 ký tự), tự động khóa màn hình
+        khi không thao tác, xuất/nhập bản sao lưu mã hóa AES-256-GCM để tự chép
+        sang thiết bị khác hoặc lưu USB.
+      - Khi cần nộp kết quả lên trường, có thể xuất "Gói bàn giao riêng 1 lớp"
+        mà không để lộ các lớp riêng tư khác.
+
+  [B] MÔ HÌNH 2 — TOÀN TRƯỜNG (Máy chủ nội bộ LAN + SQLite WAL)
+      - Cài đặt trên 1 máy chủ / máy tính văn phòng trong mạng Wi-Fi / LAN của
+        nhà trường. Các giáo viên dùng máy tính, máy tính bảng hoặc điện thoại
+        truy cập qua địa chỉ IP nội bộ (ví dụ: http://192.168.1.10:3000).
+      - Lưu trữ tập trung bằng SQLite chế độ WAL (cho phép nhiều giáo viên nhập
+        điểm, điểm danh đồng thời mà không xung đột dữ liệu).
+      - Đồng bộ tức thời qua SSE trong mạng LAN + Hàng đợi ngoại tuyến tự động
+        đồng bộ bù nếu Wi-Fi lớp học chập chờn.
+      - Phân quyền chặt chẽ 3 cấp (RBAC): Ban Giám Hiệu (ADMIN_BGH), Giáo viên
+        Chủ nhiệm (GVCN), Giáo viên Bộ môn (GVBM).
+
+--------------------------------------------------------------------------------
+2. DANH SÁCH ĐẦY ĐỦ CÁC TÍNH NĂNG
+--------------------------------------------------------------------------------
+
+2.1. Bảng điều khiển Tổng quan & Phân tích (Overview)
+  - Trung tâm việc cần làm hôm nay (Today's Action Hub):
+      + Hiện ngay tiết dạy hiện tại / sắp tới theo Thời khóa biểu cá nhân
+        kèm nút mở thẳng Điểm danh, Sơ đồ lớp hoặc Sổ điểm của lớp đó.
+      + Nhắc các lớp chưa điểm danh hôm nay (bấm 1 chạm vào thẳng màn hình chấm).
+      + Nhắc các lớp/môn còn thiếu điểm theo từng học kỳ (HK1 / HK2).
+      + Cảnh báo sinh nhật học sinh sắp tới trong 7 ngày tới.
+      + Sổ ghi chú việc cần làm (To-do Reminder) cá nhân cho giáo viên.
+  - Cảnh báo sớm học sinh cần quan tâm (Early Warning):
+      + Tự động chấm điểm rủi ro theo chuyên cần (vắng không phép, đi muộn),
+        điểm trung bình giảm/dưới ngưỡng, và các ghi nhận rèn luyện khẩn cấp.
+  - 4 chỉ số KPI tổng quan, biểu đồ ĐTB theo khối (BGH) hoặc theo môn (GV),
+    bảng tổng hợp từng lớp, danh sách học sinh tiêu biểu & xử lý cảnh báo nóng.
+
+2.2. Nhật ký hàng ngày, Điểm danh & Sơ đồ chỗ ngồi (Daily Logs)
+  - Ghi nhận nhanh 1 chạm theo mẫu có sẵn (có thể tự thêm/xóa mẫu riêng).
+  - Nhập liệu bằng giọng nói tiếng Việt (Web Speech API — Chrome/Edge).
+  - Tự động nhận diện tên lớp và tên học sinh tiếng Việt ngay khi đang gõ.
+  - Chế độ ghi nhận hàng loạt cho nhiều học sinh trong 1 câu (phân tách tự động
+    cục bộ trên LAN hoặc hỗ trợ AI khi bật kết nối).
+  - Phân loại mức độ (Tích cực / Trung tính / Cần lưu ý / Khẩn cấp), theo dõi
+    trạng thái xử lý sự vụ.
+  - Điểm danh hàng ngày:
+      + Chấm 1 chạm cả lớp Có mặt, sau đó đổi nhanh cho các em Đi muộn,
+        Vắng có phép, Vắng không phép kèm ghi chú.
+      + Bộ lọc tra cứu lịch sử chuyên cần theo ngày.
+  - Sơ đồ chỗ ngồi lớp học (Seating Chart):
+      + Tùy chỉnh số hàng/cột, tự động xếp chỗ theo danh sách, hoán đổi vị trí
+        2 học sinh bằng cách chạm chọn.
+      + Gọi tên ngẫu nhiên (ưu tiên các em chưa được gọi) để kiểm tra bài cũ.
+      + Điểm danh nhanh & cộng/trừ điểm phát biểu trực tiếp ngay trên từng chỗ
+        ngồi (đồng bộ 100% với bảng Điểm danh và Nhật ký — không bị trùng lặp).
+
+2.3. Sổ điểm, Tiêu chí đánh giá & Tổng kết Thông tư 22 (Gradebook)
+  - Sổ điểm trực tuyến theo Lớp / Môn / Học kỳ (HK1, HK2):
+      + Điều hướng ô điểm nhanh như Excel bằng phím Enter và phím mũi tên.
+      + Hỗ trợ nhập điểm số (thang điểm tùy chỉnh) hoặc đánh giá định tính
+        (Tốt / Đạt / Chưa đạt).
+      + Tự động tính điểm trung bình có trọng số ngay khi gõ.
+      + Khóa sổ điểm theo học kỳ (Ban Giám Hiệu khóa/mở khóa chống sửa nhầm).
+  - Tổng kết cuối năm chuẩn Thông tư 22/2021/TT-BGDĐT:
+      + Tự động tính ĐTB môn cả năm theo công thức (HK1 + 2 × HK2) / 3.
+      + Tự động xếp loại học lực (Tốt / Khá / Đạt / Chưa đạt) kèm cảnh báo
+        học sinh "suýt đạt ngưỡng" (ví dụ: thiếu 0.1–0.2 điểm để lên Tốt/Khá).
+      + Tự động sinh nhận xét học bạ cá nhân hóa theo điểm + chuyên cần + nhật ký;
+        giáo viên chỉnh sửa trực tiếp (lưu bền vững tự động) và xuất Excel
+        sẵn sàng dán vào SMAS / vnEdu.
+  - Tùy chỉnh tiêu chí đánh giá từng môn:
+      + Thêm/sửa/xóa đầu điểm (Thường xuyên, Giữa kỳ, Cuối kỳ, Dự án, Lab...),
+        thay đổi hệ số và thang điểm tối đa; toàn bộ ĐTB cũ tự động tính lại.
+  - Nhập / Xuất Excel sổ điểm & Tải mẫu Excel chuẩn của từng lớp/môn.
+  - Quét bảng điểm giấy từ ảnh chụp (tùy chọn khi cấu hình Gemini API).
+
+2.4. Tổng hợp Tuần / Tháng, Liên hệ Phụ huynh & In ấn PDF A4 (Reports)
+  - Xem tổng hợp theo Tuần, Tháng hoặc Toàn học kỳ; tích hợp đầy đủ điểm các
+    môn (HK1, HK2, Cả năm), chuyên cần và nhật ký rèn luyện.
+  - Soạn tin nhắn phụ huynh (Zalo / SMS / Email):
+      + Hỗ trợ 2 chế độ: Soạn tự động cục bộ trên LAN (không cần Internet) hoặc
+        Soạn bằng AI cá nhân hóa theo 3 sắc thái (Khen ngợi / Nhắc nhở / Khẩn).
+      + Soạn đồng loạt cuối tuần cho tối đa 15 học sinh/lượt, chép 1 chạm và
+        tự động lưu lịch sử đã liên hệ phụ huynh.
+  - Trợ lý Họp phụ huynh: tự tổng hợp kịch bản phát biểu & điểm sáng/tồn tại.
+  - Xuất PDF A4 tiếng Việt sắc nét (tự động gắn Logo & màu thương hiệu trường):
+      + Phiếu báo cáo tiến trình học tập & rèn luyện cá nhân từng học sinh.
+      + In hàng loạt phiếu báo điểm cả lớp (2 phiếu/trang A4 có đường cắt đứt
+        nét, tự động lấy nhận xét học bạ đã chỉnh sửa).
+      + Bảng ký tên điểm danh Họp phụ huynh A4.
+
+2.5. Hồ sơ Học sinh 360° & Tìm kiếm nhanh toàn hệ thống
+  - Nhấn phím tắt Ctrl + K (hoặc nút "Tìm học sinh" trên thanh công cụ) để tìm
+    không dấu cực nhanh theo tên học sinh, mã HS, tên hoặc SĐT phụ huynh.
+  - Ngăn kéo Hồ sơ 360° hiển thị trọn vẹn trong 1 màn hình: thông tin phụ huynh
+    (gọi điện / chép SĐT 1 chạm), ĐTB Thông tư 22, chuyên cần 30 ngày, thanh
+    ghi nhận 1 chạm, bảng điểm HK1/HK2/Cả năm, nhật ký và lịch sử liên hệ PH.
+
+2.6. Quản lý Khối lớp & Danh sách học sinh (Classes & Students)
+  - Cấu trúc khối liên cấp linh hoạt (Tiểu học, THCS, THPT, Lớp chuyên đề).
+  - Thêm/sửa/xóa khối lớp, gán GVCN (đồng bộ 2 chiều với bảng Giáo viên).
+  - Nhập/xuất danh sách học sinh bằng Excel (.xlsx/.xls/.csv), tìm kiếm không
+    dấu, bảo vệ không cho xóa lớp đang có học sinh, xóa sạch dữ liệu liên quan
+    khi xóa học sinh/lớp trống.
+
+2.7. Quản trị, Thương hiệu, Sao lưu, Bàn giao & Bảo mật (Admin)
+  - Tùy biến nhận diện nhà trường (White-label): tên trường, khẩu hiệu, năm học,
+    tải lên Logo riêng hoặc chọn biểu trưng, chọn bảng màu thương hiệu.
+  - Hỗ trợ giao diện Sáng / Tối, nút phóng to cỡ chữ (A+ / A-) thân thiện với
+    mọi giáo viên, và cài đặt như ứng dụng độc lập (PWA) trên máy tính/điện thoại.
+  - Quản lý tài khoản Giáo viên, Mã mời trường & Phê duyệt đăng ký mới.
+  - Sao lưu & Khôi phục:
+      + Sao lưu tự động hàng ngày trên ổ cứng máy chủ SQLite (khôi phục 1 chạm).
+      + Xuất/nhập tệp sao lưu có mã hóa mật khẩu AES-256-GCM + kiểm tra toàn
+        vẹn SHA-256 (an toàn ngay cả khi lưu trên USB).
+  - Bàn giao 1 lớp hai chiều (Cá nhân ↔ Toàn trường): xuất/nhập gói 1 lớp riêng
+    lẻ có chữ ký SHA-256 (tùy chọn mã hóa mật khẩu) mà không ghi đè lớp khác.
+  - Đóng sổ Năm học (lưu trữ chỉ đọc nhiều năm trong SQLite) & Lên lớp hàng loạt.
+  - Bảo mật nâng cao: mật khẩu băm scrypt, chống dò mật khẩu, khóa màn hình tự
+    động khi nhàn rỗi, quản lý phiên thiết bị đang đăng nhập (thu hồi phiên từ
+    xa), và Nhật ký kiểm toán bất biến (Audit Log).
+
+--------------------------------------------------------------------------------
+3. HƯỚNG DẪN CÀI ĐẶT & KHỞI CHẠY CỤC BỘ (CHỈ 1 CÚ BẤM ĐÚP)
+--------------------------------------------------------------------------------
+
+Yêu cầu môi trường (chỉ cài 1 lần duy nhất):
+  - Node.js phiên bản 20.19 trở lên (khuyên dùng Node.js 22 LTS hoặc 24 LTS,
+    tải miễn phí tại: https://nodejs.org).
+    + Trên Node.js 22.13+ / 24 LTS: tự động dùng cơ sở dữ liệu SQLite WAL.
+    + Trên Node.js 20.19 – 22.12: tự động chuyển chế độ lưu trữ JSON Atomic
+      an toàn, không bị lỗi thiếu `node:sqlite`.
+  - Trình duyệt Chrome, Edge hoặc Safari phiên bản mới.
+
+CÁCH 1 — CHẠY NHANH 1 CHẠM (Khuyên dùng cho giáo viên / văn phòng trường):
+  - Bước 1 (QUAN TRỌNG): Bấm chuột phải vào `so-chu-nhiem-so.zip` -> chọn
+    **Extract All / Giải nén tất cả** ra một thư mục riêng (ví dụ `D:\so-chu-nhiem-so`).
+    KHÔNG bấm chạy trực tiếp bên trong cửa sổ xem trước của tệp ZIP!
+  - Bước 2: Mở thư mục vừa giải nén và bấm đúp vào đúng tệp theo hệ điều hành:
+      + Trên Windows : bấm đúp tệp  `CHAY_UNG_DUNG.bat`
+                       (Nếu Windows Defender SmartScreen hiện màn hình xanh cảnh báo
+                       "Windows protected your PC", hãy bấm **More info** -> **Run anyway**).
+      + Trên macOS   : bấm đúp tệp  `CHAY_UNG_DUNG.command`
+                       (lần đầu trên Mac, nếu hiện cảnh báo bảo mật thì bấm chuột
+                       phải vào tệp -> chọn Mở / Open).
+  - Hệ thống sẽ TỰ ĐỘNG:
+      1) Kiểm tra thư mục đã giải nén đúng chưa và kiểm tra phiên bản Node.js.
+      2) Tự cài đặt thư viện và đóng gói giao diện ở lần chạy đầu tiên (khoảng
+         2–3 phút; các lần sau mở lên chỉ mất vài giây).
+      3) Hiển thị sẵn địa chỉ truy cập trên máy này (`http://localhost:3000`) và
+         địa chỉ IP mạng LAN cho giáo viên khác trong trường (VD `http://192.168.1.50:3000`).
+      4) Tự động mở trình duyệt ngay khi máy chủ sẵn sàng.
+
+CÁCH 2 — CHẠY THỦ CÔNG BẰNG TERMINAL (Cho bộ phận CNTT / máy chủ Linux):
+  - Mở Terminal / PowerShell trong thư mục vừa giải nén, chạy bản chính thức:
+      npm install
+      npm run build
+      Windows (cmd):     set NODE_ENV=production && npm run start
+      Linux / macOS:     NODE_ENV=production npm run start
+  - Lệnh `npm run dev` chỉ dành cho người sửa mã nguồn. Ở chế độ này ứng dụng
+    chỉ mở trên chính máy đó (http://localhost:3000), máy khác trong LAN không
+    vào được. Lý do: Chế độ phát triển phục vụ mọi tệp trong thư mục ứng dụng,
+    kể cả thư mục data/ chứa cơ sở dữ liệu.
+
+Tùy chọn cấu hình nâng cao (tạo tệp `.env` cùng cấp với `package.json`):
+      PORT=3000
+      SCHOOL_ADMIN_PASSWORD=MatKhauBghCuaTruong
+      SCHOOL_INVITE_CODE=MATRUONG2026
+      # Chỉ cần dòng dưới nếu trường muốn dùng thêm AI Gemini trực tuyến:
+      # GEMINI_API_KEY=your_api_key_here
+
+  Lưu ý: KHÔNG cần GEMINI_API_KEY, toàn bộ chức năng quản lý, sổ điểm,
+  Thông tư 22, điểm danh, sơ đồ lớp, soạn tin nội bộ LAN và xuất PDF/Excel
+  vẫn hoạt động 100% ngoại tuyến.
+
+Lưu ý tường lửa mạng LAN (Windows):
+  - Khi chạy lần đầu, nếu Windows Defender Firewall hỏi quyền truy cập mạng,
+    hãy tích chọn "Private networks" và bấm "Allow access" để điện thoại/máy tính
+    khác trong Wi-Fi nhà trường kết nối được vào cổng 3000.
+
+Bật mã hóa HTTPS trong mạng LAN (khuyên dùng khi trường dùng Wi-Fi chung):
+  - Mặc định ứng dụng chạy HTTP, mật khẩu đi qua Wi-Fi không được mã hóa.
+  - Muốn mã hóa, đặt 2 tệp chứng chỉ vào thư mục `data/`:
+      data/https-cert.pem   (chứng chỉ)
+      data/https-key.pem    (khóa riêng)
+    rồi khởi động lại. Ứng dụng tự chuyển sang https://<IP máy chủ>:3000.
+    Có thể trỏ tới tệp ở chỗ khác bằng HTTPS_CERT_FILE và HTTPS_KEY_FILE trong `.env`.
+  - Cách tạo nhanh chứng chỉ cho mạng nội bộ: Dùng công cụ miễn phí `mkcert`
+    (https://github.com/FiloSottile/mkcert): `mkcert -install` rồi
+    `mkcert -cert-file data/https-cert.pem -key-file data/https-key.pem 192.168.1.50 localhost`
+    (thay 192.168.1.50 bằng IP máy chủ). Các máy giáo viên cần cài chứng chỉ gốc
+    của mkcert, nếu không trình duyệt sẽ báo "Không an toàn".
+
+Vị trí lưu dữ liệu máy chủ Toàn trường:
+  - Thư mục `data/` sẽ tự động được tạo bên trong thư mục ứng dụng:
+      + `data/school-lan.db`      : Cơ sở dữ liệu SQLite chính (chế độ WAL)
+      + `data/backups/`           : Các bản sao lưu tự động hàng ngày
+      + `data/TAI-KHOAN-BAN-DAU.txt`: Mật khẩu ban đầu và mã mời do máy tự tạo
+  - Thư mục `data/` chứa toàn bộ thông tin học sinh. Chỉ người phụ trách máy chủ
+    được mở; không chép ra USB hay gửi qua Zalo khi chưa mã hóa.
+
+--------------------------------------------------------------------------------
+4. TÀI KHOẢN MẪU & ĐĂNG KÝ GIÁO VIÊN MỚI (MÔ HÌNH TOÀN TRƯỜNG)
+--------------------------------------------------------------------------------
+Khi khởi chạy lần đầu trên cơ sở dữ liệu mới, hệ thống tạo sẵn 4 tài khoản mẫu
+để trải nghiệm đầy đủ phân quyền:
+
+  Vai trò               | Tên đăng nhập
+  ----------------------+---------------
+  Ban Giám Hiệu (Admin) | hieutruong
+  GV Chủ nhiệm (8C1)    | gvcn8c1
+  GV Bộ môn Toán        | gvtoan
+  GV Bộ môn Tiếng Anh   | gvanh
+
+  - Mật khẩu của 4 tài khoản và mã mời đăng ký đều do máy chủ tạo ngẫu nhiên.
+    Chúng hiện ngay trên cửa sổ đen khi chạy lần đầu và được lưu trong tệp
+    `data/TAI-KHOAN-BAN-DAU.txt` trên máy chủ.
+  - Muốn tự đặt mật khẩu BGH và mã mời, ghi vào tệp `.env` trước khi chạy lần đầu
+    (SCHOOL_ADMIN_PASSWORD và SCHOOL_INVITE_CODE).
+  - Đăng nhập xong, mỗi người hãy đổi mật khẩu của mình ngay.
+
+  Đăng ký giáo viên mới:
+  - Giáo viên mới bấm tab "Đăng ký GV" ngay màn hình đăng nhập.
+  - Nếu nhập đúng Mã mời nhà trường: Tài khoản đăng nhập được ngay, nhưng chưa
+    xem hay sửa được lớp nào. Ban Giám Hiệu vào "Quản trị & Tùy biến -> Giáo viên
+    & Phân quyền" để gán lớp chủ nhiệm và môn dạy.
+  - Nếu không có mã mời: Yêu cầu chờ Ban Giám Hiệu phê duyệt tại cùng mục trên.
+  - Nhập sai mã mời 5 lần liên tiếp thì máy đó bị tạm chặn đăng ký 5 phút.
+
+Với Mô hình Giáo viên cá nhân:
+  - Chọn tab "Giáo viên cá nhân" ngay tại màn hình đầu tiên, nhập Họ tên, Tên
+    sổ cá nhân và đặt mật khẩu khóa sổ (tối thiểu 4 ký tự). Có thể chọn tạo kèm
+    3 lớp mẫu để thử nghiệm hoặc tạo sổ trống sạch.
+
+--------------------------------------------------------------------------------
+5. HƯỚNG DẪN SỬ DỤNG NHANH THEO NGHIỆP VỤ
+--------------------------------------------------------------------------------
+
+(1) Đầu năm học — Thiết lập lớp & nhập danh sách học sinh:
+    - Vào "Khối lớp & Học sinh" -> Tạo Khối -> Tạo Lớp -> chọn GV Chủ nhiệm.
+    - Bấm "Mẫu Excel" để tải tệp mẫu chuẩn, điền danh sách học sinh + phụ huynh,
+      sau đó bấm "Nhập Excel" để nạp cả lớp trong vài giây.
+
+(2) Hàng ngày trên lớp — Điểm danh, Sơ đồ lớp & Ghi nhận:
+    - Vào "Nhật ký hàng ngày" -> tab "Điểm danh": bấm "Có mặt cả lớp" rồi chỉ
+      chỉnh các em đi muộn/vắng -> bấm "Lưu điểm danh".
+    - Hoặc dùng tab "Sơ đồ lớp": xếp chỗ ngồi 1 lần, sau đó trong giờ học chỉ
+      cần chạm vào tên học sinh để điểm danh, cộng phát biểu hoặc quay gọi bài.
+    - Bấm phím tắt Ctrl + K ở bất kỳ đâu để mở nhanh Hồ sơ 360° của 1 học sinh.
+
+(3) Nhập điểm & Tính tổng kết Thông tư 22:
+    - Vào "Sổ điểm & Tiêu chí" -> chọn Lớp, Môn, Học kỳ (HK1/HK2) -> nhập điểm
+      (hoặc nhập từ Excel).
+    - Nếu môn có tiêu chí riêng, sang tab "Tiêu chí đánh giá" để tùy chỉnh hệ số.
+    - Sang tab "Tổng kết TT22 & Học bạ" để xem ĐTB cả năm, cảnh báo học sinh
+      sát ngưỡng lên loại, chỉnh sửa nhận xét học bạ và xuất Excel cho SMAS/vnEdu.
+
+(4) Cuối tuần / Họp phụ huynh:
+    - Vào "Tổng hợp & Phụ huynh" -> chọn Tuần / Tháng / Toàn học kỳ.
+    - Tab "Báo cáo cá nhân": soạn tin nhắn (nội bộ LAN hoặc AI) và xuất phiếu PDF.
+    - Tab "Gửi hàng loạt cả lớp": tích chọn học sinh -> tạo tin nhắn cá nhân hóa.
+    - Bấm "In phiếu điểm cả lớp (2/A4)" để in toàn bộ phiếu báo điểm có đường
+      cắt, kèm nút "Bảng ký tên họp PH" phục vụ buổi họp phụ huynh.
+
+--------------------------------------------------------------------------------
+6. SAO LƯU, BÀN GIAO 1 LỚP & BẢO MẬT
+--------------------------------------------------------------------------------
+  - Sao lưu định kỳ: Vào "Quản trị & Tùy biến -> Đồng bộ LAN & Sao lưu" (hoặc
+    "Sao lưu Riêng tư" ở chế độ Cá nhân). Nên bật tùy chọn "Mã hóa AES-256-GCM"
+    và đặt mật khẩu riêng khi tải tệp sao lưu chép ra USB.
+  - Phân quyền xem dữ liệu: Giáo viên chỉ thấy học sinh, điểm, điểm danh, nhật ký
+    của lớp mình chủ nhiệm hoặc được phân công dạy. Chỉ Ban Giám Hiệu thấy toàn
+    trường, số điện thoại/email đồng nghiệp và hồ sơ lưu trữ các năm học.
+  - Chống dò mật khẩu: Nhập sai 5 lần thì chính thiết bị đó bị tạm khóa đăng nhập
+    tài khoản ấy 5 phút; người dùng ở máy khác vẫn đăng nhập bình thường.
+  - AI Gemini (nếu bật): Ở chế độ Cá nhân chỉ dùng được trên chính máy chạy ứng
+    dụng, để người lạ trong Wi-Fi không dùng ké khóa API của trường.
+  - Bàn giao 1 lớp (Cá nhân <-> Toàn trường): Chọn đúng lớp cần nộp/nhận ở mục
+    "Bàn giao dữ liệu 1 lớp". Dữ liệu được gộp an toàn theo mã học sinh, không
+    ghi đè các lớp khác.
+  - Khóa màn hình nhanh: Bấm biểu tượng ổ khóa trên thanh bên hoặc bật "Tự động
+    khóa khi nhàn rỗi" trong tab Bảo mật khi dùng máy tính dùng chung ở phòng
+    hội đồng.
+
+--------------------------------------------------------------------------------
+7. XỬ LÝ SỰ CỐ THƯỜNG GẶP
+--------------------------------------------------------------------------------
+  - Bấm `CHAY_UNG_DUNG.bat` nhưng Windows hiện màn hình xanh "Windows protected your PC":
+    Bấm chữ "More info" (Thêm thông tin) -> bấm nút "Run anyway" (Vẫn chạy).
+  - Bấm `CHAY_UNG_DUNG.bat` báo thiếu `package.json`:
+    Bạn đang bấm trực tiếp trong file ZIP. Hãy bấm chuột phải vào `so-chu-nhiem-so.zip`
+    -> chọn "Extract All" (Giải nén tất cả) ra thư mục như `D:\so-chu-nhiem-so` rồi mới chạy.
+  - Báo chưa cài Node.js hoặc Node.js cũ:
+    Tải và cài đặt bản **Node.js 22 LTS** miễn phí tại https://nodejs.org rồi bấm chạy lại.
+  - Báo cổng 3000 đang được sử dụng:
+    Ứng dụng đã đang mở sẵn ở một cửa sổ khác — chỉ cần mở trình duyệt vào http://localhost:3000.
+  - Thiết bị khác trong mạng LAN không truy cập được:
+    Kiểm tra hai máy có cùng mạng Wi-Fi/LAN không, và kiểm tra Windows Firewall
+    đã mở cổng 3000 (TCP Inbound) cho mạng Private chưa.
+  - Không biết mật khẩu ban đầu của tài khoản BGH:
+    Mở tệp `data/TAI-KHOAN-BAN-DAU.txt` trong thư mục ứng dụng trên máy chủ.
+  - Máy khác trong LAN không vào được dù đã mở tường lửa:
+    Kiểm tra bạn đang chạy bằng `CHAY_UNG_DUNG.bat` (bản chính thức). Lệnh
+    `npm run dev` chỉ mở trên chính máy chủ.
+  - Quên mật khẩu tài khoản giáo viên (chế độ Toàn trường):
+    Tài khoản Ban Giám Hiệu vào "Quản trị -> Giáo viên & Phân quyền -> Phân quyền"
+    để đặt lại mật khẩu mới cho giáo viên.
+
+--------------------------------------------------------------------------------
+8. GIẤY PHÉP
+--------------------------------------------------------------------------------
+  - Mã nguồn phát hành theo giấy phép GNU AGPL phiên bản 3, kèm điều khoản bổ
+    sung (xem tệp LICENSE).
+  - Được dùng, sửa và chia sẻ lại miễn phí. Phải giữ dòng ghi công
+    "Phát triển & phát hành miễn phí bởi toihocai.com" trong ứng dụng, ghi rõ bản
+    đã sửa, và công khai mã nguồn bản sửa khi đưa cho người khác dùng.
+
+================================================================================
+       Phát triển & phát hành miễn phí cho giáo dục bởi https://toihocai.com
+                    Chúc Quý Thầy/Cô công tác thuận lợi!
+================================================================================
